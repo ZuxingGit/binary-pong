@@ -1,0 +1,1 @@
+Player1 is AI, which can move automatically based on the ball's position.
