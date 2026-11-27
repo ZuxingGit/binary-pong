@@ -34,6 +34,7 @@ Class = require 'class'
 -- our Paddle class, which stores position and dimensions for each Paddle
 -- and the logic for rendering them
 require 'Paddle'
+require 'PaddleAI'
 
 -- our Ball class, which isn't much different than a Paddle structure-wise
 -- but which will mechanically function very differently
@@ -92,7 +93,7 @@ function love.load()
 
     -- initialize our player paddles; make them global so that they can be
     -- detected by other functions and modules
-    player1 = Paddle(10, 30, 5, 20)
+    player1 = PaddleAI(10, 30, 5, 20)
     player2 = Paddle(VIRTUAL_WIDTH - 15, VIRTUAL_HEIGHT - 30, 5, 20)
 
     -- place a ball in the middle of the screen
@@ -126,6 +127,25 @@ end
 ]]
 function love.resize(w, h)
     push.resize(w, h)
+end
+
+function updateAI(dt)
+    local ballCenter = ball.y + ball.height / 2
+    local paddleCenter = player1.y + player1.height / 2
+
+    local difference = ballCenter - paddleCenter
+
+    local minSpeed = 20
+    local maxSpeed = 800
+
+    local speed = maxSpeed * math.abs(difference) / VIRTUAL_HEIGHT
+    speed = math.max(minSpeed, math.min(speed, maxSpeed))
+
+    player1.dy = difference > 0 and speed or -speed
+
+    if math.abs(difference) < 5 then
+        player1.dy = 0
+    end
 end
 
 --[[
@@ -192,6 +212,9 @@ function love.update(dt)
             sounds['wall_hit']:play()
         end
 
+        -- move Paddle1 anytime according to ball's height
+        updateAI(dt)
+
         -- if we reach the left or right edge of the screen, go back to serve
         -- and update the score and serving player
         if ball.x < 0 then
@@ -230,13 +253,13 @@ function love.update(dt)
     -- paddles can move no matter what state we're in
     --
     -- player 1
-    if love.keyboard.isDown('w') then
-        player1.dy = -PADDLE_SPEED
-    elseif love.keyboard.isDown('s') then
-        player1.dy = PADDLE_SPEED
-    else
-        player1.dy = 0
-    end
+    -- if love.keyboard.isDown('w') then
+    --     player1.dy = -PADDLE_SPEED
+    -- elseif love.keyboard.isDown('s') then
+    --     player1.dy = PADDLE_SPEED
+    -- else
+    --     player1.dy = 0
+    -- end
 
     -- player 2
     if love.keyboard.isDown('up') then
