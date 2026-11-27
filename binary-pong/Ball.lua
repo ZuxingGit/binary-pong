@@ -12,7 +12,7 @@
     scoring a point for the opponent.
 ]]
 
-Ball = Class{}
+Ball = Class {}
 
 function Ball:init(x, y, width, height)
     self.x = x
@@ -55,6 +55,7 @@ function Ball:reset()
     self.y = VIRTUAL_HEIGHT / 2 - 2
     self.dx = 0
     self.dy = 0
+    self.isRed = false
 end
 
 function Ball:update(dt)
@@ -63,5 +64,11 @@ function Ball:update(dt)
 end
 
 function Ball:render()
+    if self.isRed then
+        love.graphics.setColor(1, 0, 0, 1)
+    else
+        love.graphics.setColor(1, 1, 1, 1)
+    end
+
     love.graphics.rectangle('fill', self.x, self.y, self.width, self.height)
 end

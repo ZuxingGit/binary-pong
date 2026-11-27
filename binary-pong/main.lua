@@ -78,7 +78,8 @@ function love.load()
     sounds = {
         ['paddle_hit'] = love.audio.newSource('sounds/paddle_hit.wav', 'static'),
         ['score'] = love.audio.newSource('sounds/score.wav', 'static'),
-        ['wall_hit'] = love.audio.newSource('sounds/wall_hit.wav', 'static')
+        ['wall_hit'] = love.audio.newSource('sounds/wall_hit.wav', 'static'),
+        ['touch_red'] = love.audio.newSource('sounds/touch_red.wav', 'static')
     }
 
     love.window.setMode(WINDOW_WIDTH, WINDOW_HEIGHT, {
@@ -171,30 +172,65 @@ function love.update(dt)
         -- slightly increasing it, then altering the dy based on the position
         -- at which it collided, then playing a sound effect
         if ball:collides(player1) then
-            ball.dx = -ball.dx * 1.03
-            ball.x = player1.x + 5
+            if ball.isRed then
+                servingPlayer = 1
+                player2Score = player2Score + 1
+                sounds['touch_red']:play()
 
-            -- keep velocity going in the same direction, but randomize it
-            if ball.dy < 0 then
-                ball.dy = -math.random(10, 150)
+                -- if we've reached a score of 10, the game is over; set the
+                -- state to done so we can show the victory message
+                if player2Score == 10 then
+                    winningPlayer = 2
+                    gameState = 'done'
+                else
+                    gameState = 'serve'
+                    -- places the ball in the middle of the screen, no velocity
+                    ball:reset()
+                end
             else
-                ball.dy = math.random(10, 150)
-            end
+                ball.dx = -ball.dx * 1.03
+                ball.x = player1.x + 5
 
-            sounds['paddle_hit']:play()
+                -- keep velocity going in the same direction, but randomize it
+                if ball.dy < 0 then
+                    ball.dy = -math.random(10, 150)
+                else
+                    ball.dy = math.random(10, 150)
+                end
+
+                ball.isRed = math.random() <= 0.5
+
+                sounds['paddle_hit']:play()
+            end
         end
         if ball:collides(player2) then
-            ball.dx = -ball.dx * 1.03
-            ball.x = player2.x - 4
+            if ball.isRed then
+                servingPlayer = 2
+                player1Score = player1Score + 1
+                sounds['touch_red']:play()
 
-            -- keep velocity going in the same direction, but randomize it
-            if ball.dy < 0 then
-                ball.dy = -math.random(10, 150)
+                if player1Score == 10 then
+                    winningPlayer = 1
+                    gameState = 'done'
+                else
+                    gameState = 'serve'
+                    ball:reset()
+                end
             else
-                ball.dy = math.random(10, 150)
-            end
+                ball.dx = -ball.dx * 1.03
+                ball.x = player2.x - 4
 
-            sounds['paddle_hit']:play()
+                -- keep velocity going in the same direction, but randomize it
+                if ball.dy < 0 then
+                    ball.dy = -math.random(10, 150)
+                else
+                    ball.dy = math.random(10, 150)
+                end
+
+                ball.isRed = math.random() < 0.90
+
+                sounds['paddle_hit']:play()
+            end
         end
 
         -- detect upper and lower screen boundary collision, playing a sound
@@ -217,34 +253,48 @@ function love.update(dt)
 
         -- if we reach the left or right edge of the screen, go back to serve
         -- and update the score and serving player
-        if ball.x < 0 then
-            servingPlayer = 1
-            player2Score = player2Score + 1
-            sounds['score']:play()
-
-            -- if we've reached a score of 10, the game is over; set the
-            -- state to done so we can show the victory message
-            if player2Score == 10 then
-                winningPlayer = 2
-                gameState = 'done'
+        if ball.x <= 0 then
+            -- Red ball bounces back, turns back to white
+            if ball.isRed then
+                ball.isRed = not ball.isRed
+                ball.dx = -ball.dx
+                sounds['wall_hit']:play()
             else
-                gameState = 'serve'
-                -- places the ball in the middle of the screen, no velocity
-                ball:reset()
+                servingPlayer = 1
+                player2Score = player2Score + 1
+                sounds['score']:play()
+
+                -- if we've reached a score of 10, the game is over; set the
+                -- state to done so we can show the victory message
+                if player2Score == 10 then
+                    winningPlayer = 2
+                    gameState = 'done'
+                else
+                    gameState = 'serve'
+                    -- places the ball in the middle of the screen, no velocity
+                    ball:reset()
+                end
             end
         end
 
-        if ball.x > VIRTUAL_WIDTH then
-            servingPlayer = 2
-            player1Score = player1Score + 1
-            sounds['score']:play()
-
-            if player1Score == 10 then
-                winningPlayer = 1
-                gameState = 'done'
+        if ball.x >= VIRTUAL_WIDTH - 4 then
+            -- Red ball bounces back, turns back to white
+            if ball.isRed then
+                ball.isRed = not ball.isRed
+                ball.dx = -ball.dx
+                sounds['wall_hit']:play()
             else
-                gameState = 'serve'
-                ball:reset()
+                servingPlayer = 2
+                player1Score = player1Score + 1
+                sounds['score']:play()
+
+                if player1Score == 10 then
+                    winningPlayer = 1
+                    gameState = 'done'
+                else
+                    gameState = 'serve'
+                    ball:reset()
+                end
             end
         end
     end
